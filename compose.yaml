@@ -1,0 +1,25 @@
+# Aplikasi di belakang Caddy (HTTPS otomatis). Jalankan: DOMAIN=cms.contoh.com docker compose up -d --build
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env.local
+    environment:
+      DATABASE_PATH: /app/data/cms.db
+      TRUST_PROXY: '1' # aman karena app hanya bisa diakses lewat Caddy
+    volumes:
+      - cms-data:/app/data
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMAIN:-localhost} --to app:3000
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - caddy-data:/data
+
+volumes:
+  cms-data:
+  caddy-data:
